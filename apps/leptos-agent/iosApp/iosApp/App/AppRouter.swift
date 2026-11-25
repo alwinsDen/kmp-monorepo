@@ -22,7 +22,7 @@ struct NavigationController: View {
             }
             Tab("Settings", systemImage: "gear") {
                 NavigationStack {
-                    //
+                    SettingsView()
                 }
             }
         }

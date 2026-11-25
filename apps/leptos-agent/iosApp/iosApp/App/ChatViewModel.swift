@@ -31,6 +31,7 @@ final class ChatViewModel: ObservableObject {
     private var revealedCount = 0
     private var streamFinished = false
     private var revealTask: Task<Void, Never>?
+    private let hapticTicker = HapticTicker()
     
     func checkHealth() async {
         do {
@@ -95,6 +96,7 @@ final class ChatViewModel: ObservableObject {
                     let speed = max(Self.revealBaseSpeed, backlog / Self.revealCatchUpWindow)
                     let step = max(1, Int((speed / Self.revealFPS).rounded(.up)))
                     revealedCount = min(target, revealedCount + step)
+                    hapticTicker.tick()
                 } else if streamFinished {
                     // Fully revealed and the network stream is done: hand the
                     // message back to plain rendering.
