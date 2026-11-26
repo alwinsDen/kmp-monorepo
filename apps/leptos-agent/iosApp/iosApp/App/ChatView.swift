@@ -121,6 +121,9 @@ struct ContentView: View {
                 HStack {
                     Menu {
                         Button {
+                            Task {
+                                LeptosCoreOpenRouter(clientKey: "sidjfijsidjfui")
+                            }
                         } label: {
                             Label("Camera", systemImage: "camera")
                         }

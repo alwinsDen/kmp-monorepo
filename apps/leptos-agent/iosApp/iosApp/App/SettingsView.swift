@@ -42,13 +42,22 @@ struct SettingsView: View {
             }
         }
         .navigationTitle("Settings")
+        .task { loadSavedKeys() }
+    }
+
+    private func loadSavedKeys() {
+        for provider in providers {
+            if let saved = APIKeyStore.key(for: provider.id) {
+                keys[provider.id] = saved
+            }
+        }
     }
 
     @ViewBuilder
     private func keyRow(for provider: ProviderKey) -> some View {
         HStack(spacing: 8) {
             Text(provider.name)
-                .font(.subheadline.weight(.medium))
+                .font(.subheadline.weight(.light))
                 // Reserve the same width for every label so the key fields
                 // all start at the same x and line up as a column.
                 .frame(minWidth: 92, alignment: .leading)
@@ -94,10 +103,19 @@ struct SettingsView: View {
     /// Per-row reveal state so each key can be shown/hidden independently.
     @State private var reveals: [String: Bool] = [:]
     
+    /// Binding that writes through to the Keychain on every change. An
+    /// empty field removes the stored key rather than saving a blank one.
     private func binding(for provider: ProviderKey) -> Binding<String> {
         Binding(
             get: { keys[provider.id] ?? "" },
-            set: { keys[provider.id] = $0 }
+            set: { newValue in
+                keys[provider.id] = newValue
+                if newValue.isEmpty {
+                    APIKeyStore.removeKey(for: provider.id)
+                } else {
+                    APIKeyStore.setKey(newValue, for: provider.id)
+                }
+            }
         )
     }
 }
