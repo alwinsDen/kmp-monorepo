@@ -19,6 +19,7 @@ material3Version = "1.4.0"
 room3 = "3.1.0-alpha03"
 sqlite = "2.7.1"
 ksp= "2.3.14"
+kmpgen = "1.7.0-rc01"
 
 [libraries]
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
@@ -56,3 +57,4 @@ openapiGenerator = { id = "org.openapi.generator", version.ref = "openapiGenerat
 buildkonfig = { id = "com.codingfeline.buildkonfig", version.ref = "buildkonfig" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 androidx-room3 = { id = "androidx.room3", version.ref = "room3" }
+kmpgen = { id = "com.kroegerama.openapi-kmp-gen", version.ref = "kmpgen" }

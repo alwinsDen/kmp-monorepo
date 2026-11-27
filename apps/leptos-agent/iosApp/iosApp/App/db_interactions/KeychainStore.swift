@@ -7,10 +7,35 @@
 
 import Foundation
 import Security
+import Shared
 
 enum APIKeyStore {
 
     private static let service = "com.alwinsden.leptosagent.keys"
+
+    // MARK: - Provider-typed accessors
+
+    /// The Keychain account id a provider's key is stored under. These must
+    /// match the ids SettingsView saves keys with ("openrouter", "openai",
+    /// "claude").
+    private static func storageID(for provider: LlmProvider) -> String? {
+        switch provider {
+        case .openRouter: return "openrouter"
+        case .openai: return "openai"
+        case .anthropic: return "claude"
+        // LlmProvider is a Kotlin enum, so Swift sees it as a class and
+        // cannot prove the switch exhaustive; future cases map to nil
+        // until a storage id is defined for them.
+        default: return nil
+        }
+    }
+
+    /// Returns the API key stored in the Keychain for a provider,
+    /// or nil when none has been saved yet.
+    static func key(for provider: LlmProvider) -> String? {
+        guard let providerID = storageID(for: provider) else { return nil }
+        return key(for: providerID)
+    }
 
     static func key(for providerID: String) -> String? {
         var query = baseQuery(for: providerID)

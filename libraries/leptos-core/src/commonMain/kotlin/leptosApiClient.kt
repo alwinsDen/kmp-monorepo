@@ -1,18 +1,25 @@
 package com.alwinsden.leptoscore
 
-import io.ktor.client.HttpClient
+import com.alwinsden.leptoscore.adapters.OpenRouterAdapter
+import com.alwinsden.leptoscore.openrouter.Api
+import com.alwinsden.leptoscore.openrouter.Auth
+import com.alwinsden.leptoscore.openrouter.api.ModelsApi
+import com.alwinsden.leptoscore.openrouter.models.ModelsListResponse
+import com.kroegerama.openapi.kmp.gen.companion.AuthItem
 import io.ktor.client.engine.HttpClientEngine
-import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
-import io.ktor.serialization.kotlinx.json.json
-import kotlinx.serialization.json.Json
 
 internal expect fun platformHttpClient(): HttpClientEngine
 
-class LeptosCoreOpenRouter(private val clientKey: String){
-    val openRouterGlobalEndpoint = "https://openrouter.ai/api/v1"
-    private val client = HttpClient(platformHttpClient()){
-        install(ContentNegotiation) {
-            json(Json { ignoreUnknownKeys = true })
-        }
+enum class LlmProvider {OPEN_ROUTER, OPENAI, ANTHROPIC}
+interface LlmAdapter {
+    suspend fun listUserModels(): ModelsListResponse
+}
+
+class LeptosCore(private val clientKey: String, private val provider: LlmProvider){
+    private val adapter: LlmAdapter = when(provider){
+        LlmProvider.OPEN_ROUTER -> OpenRouterAdapter(clientKey)
+        LlmProvider.OPENAI -> TODO()
+        LlmProvider.ANTHROPIC -> TODO()
     }
+    suspend fun listUserModels(): ModelsListResponse = adapter.listUserModels()
 }

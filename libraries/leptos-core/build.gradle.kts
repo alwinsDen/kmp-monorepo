@@ -2,7 +2,7 @@ plugins {
     alias(libs.plugins.kotlinMultiplatform)
     alias(libs.plugins.kotlinSerialization)
     alias(libs.plugins.androidMultiplatformLibrary)
-    alias(libs.plugins.openapiGenerator)
+    alias(libs.plugins.kmpgen)
 }
 
 group = "com.alwinsden.leptoscore"
@@ -28,7 +28,6 @@ kotlin {
 
     sourceSets {
         commonMain{
-            kotlin.srcDir(layout.buildDirectory.dir("generated/openapi-openrouter/src/main/kotlin"))
             dependencies {
                 implementation(ktorLibs.client.core)
                 implementation(ktorLibs.client.contentNegotiation)
@@ -39,5 +38,14 @@ kotlin {
         jvmMain.dependencies { implementation(ktorLibs.client.cio) }
         androidMain.dependencies { implementation(ktorLibs.client.okhttp) }
         iosMain.dependencies { implementation(ktorLibs.client.darwin) }
+    }
+}
+
+kmpgen {
+    spec(
+        packageName = "com.alwinsden.leptoscore.openrouter"
+    ) {
+        specFile = file("openrouter-api-v1.yaml")
+        limitApis = setOf("Models", "Chat")
     }
 }

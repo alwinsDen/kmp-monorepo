@@ -121,9 +121,6 @@ struct ContentView: View {
                 HStack {
                     Menu {
                         Button {
-                            Task {
-                                LeptosCoreOpenRouter(clientKey: "sidjfijsidjfui")
-                            }
                         } label: {
                             Label("Camera", systemImage: "camera")
                         }
@@ -168,6 +165,21 @@ struct ContentView: View {
                     )
                     Spacer()
                     Button {
+                        Task {
+                            do {
+                                guard let clientKey = APIKeyStore.key(for: .openRouter) else {
+                                    print("No OpenRouter key saved in Settings.")
+                                    return
+                                }
+                                let response = try await LeptosCore(
+                                    clientKey: clientKey,
+                                    provider: .openRouter
+                                ).listUserModels()
+                                print(response.data.count)
+                            } catch {
+                                print("Failed to initiate the client.")
+                            }
+                        }
                     } label: {
                         SharedIcon(systemName: "music.microphone.circle.fill")
                     }

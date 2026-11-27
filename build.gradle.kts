@@ -17,4 +17,5 @@ plugins {
     alias(libs.plugins.buildkonfig) apply false
     alias(libs.plugins.ksp) apply false
     alias(libs.plugins.androidx.room3) apply false
+    alias(libs.plugins.kmpgen) apply false
 }
