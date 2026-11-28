@@ -20,7 +20,6 @@ func saveModelPrefs(
         if let err {
             print("Failed to insert into app db" , err)
         } else {
-            print("success to db write")
         }
     }
 }

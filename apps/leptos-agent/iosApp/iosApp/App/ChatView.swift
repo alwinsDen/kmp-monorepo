@@ -96,11 +96,11 @@ struct ContentView: View {
                 .overlay {
                     if chatViewModel.chatArray.isEmpty {
                         VStack(spacing: 8) {
-                            Text("Welcome, Alwin!")
+                            Text("Leptos Infinity")
                                 .font(.largeTitle.weight(.bold))
-                            Text("Leptos agent is here for you")
-                                .font(.body)
-                                .foregroundStyle(.secondary)
+//                            Text("Leptos agent is here for you")
+//                                .font(.body)
+//                                .foregroundStyle(.secondary)
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .transition(.opacity)
@@ -165,21 +165,6 @@ struct ContentView: View {
                     )
                     Spacer()
                     Button {
-                        Task {
-                            do {
-                                guard let clientKey = APIKeyStore.key(for: .openRouter) else {
-                                    print("No OpenRouter key saved in Settings.")
-                                    return
-                                }
-                                let response = try await LeptosCore(
-                                    clientKey: clientKey,
-                                    provider: .openRouter
-                                ).listUserModels()
-                                print(response.data.count)
-                            } catch {
-                                print("Failed to initiate the client.")
-                            }
-                        }
                     } label: {
                         SharedIcon(systemName: "music.microphone.circle.fill")
                     }
@@ -214,10 +199,6 @@ struct ContentView: View {
             .padding(.bottom, 12)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .task {
-            await chatViewModel.checkHealth()
-            print("backend health: \(chatViewModel.healthStatus)")
-        }
     }
 }
 

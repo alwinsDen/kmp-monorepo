@@ -22673,7 +22673,8 @@ components:
         - low
         - minimal
       properties:
-        default_effort: {}
+        default_effort: 
+          type: string
         default_enabled:
           description: Default reasoning enabled state when the client does not set `reasoning.enabled`.
           type: boolean

@@ -33,15 +33,29 @@ struct ModelSelection : View {
         }
     }
     
-    private var modelList : [String] = ["GLM-5.3-lite", "GLM-5.4"]
+    //struct to control the model list structure
+    struct ModelOption : Identifiable, Hashable {
+        let id: String
+        let reasoningEfforts: [String]
+        let defaultEffort: String?
+    }
+    
     private var providerList : [String] = ["openrouter","anthropic","openai"]
     
     //breakdown of the user selections
     @State private var provider : String = "openrouter"
-    @State private var model : String = "GLM-5.3-lite"
-    @State private var effortSelected : String = "default"  // DB-backed source of truth
+    @State private var effortSelected : String = "default"
     @State private var isOnlineMode : Bool = false
+    @State private var modelList : [ModelOption] = []
+    @State private var model : String? = nil
+    @State private var healthCheckRunning : Bool = false
+    @State private var modelsListingLoading : Bool = false
+    @StateObject private var chatViewModel = ChatViewModel()
     
+    //state consumption
+    private var selectedModelOption: ModelOption? {
+        modelList.first{$0.id==model}
+    }
     
     private var effort : Effort {
         get { Effort(dbValue: effortSelected) }
@@ -51,9 +65,9 @@ struct ModelSelection : View {
     
     private func persistPrefs() {
         saveModelPrefs(
-            userId: "Self.localUserId",          // ← see note below
+            userId: "Self.localUserId",
             modelProvider: provider,
-            model: model,
+            model: model ?? "",
             effort: effortSelected,
             useOnlineLeptos: isOnlineMode
         )
@@ -68,12 +82,11 @@ struct ModelSelection : View {
                             Text("Providers & Models")
                                 .font(.system(size: 22, weight: .bold))
                             Spacer()
-                            // ProgressView()
-                            // .progressViewStyle(.circular)
-                            // .controlSize(.small)
-                            Text("saved")
-                                .font(.subheadline)
-                                .foregroundStyle(.blue)
+                            if modelsListingLoading {
+                                ProgressView()
+                                    .progressViewStyle(.circular)
+                                    .controlSize(.small)
+                            }
                         }
                         Text(
                             "Select the Provider and related model. You can switch between on-device BYOK or use free limited time model usage."
@@ -88,58 +101,117 @@ struct ModelSelection : View {
                                 .tag(flavor)
                         }
                     }
-                    .onChange(of: provider){_,_ in persistPrefs()}
-                    Picker("Model", selection: $model) {
-                        ForEach(modelList, id: \.self) {model in
-                            Text(model)
+                    .task {
+                        defer {
+                            modelsListingLoading = false
+                        }
+                        modelsListingLoading = true
+                        do {
+                            guard let clientKey = APIKeyStore.key(for: .openRouter) else {
+                                print("No OpenRouter key saved in Settings.")
+                                return
+                            }
+                            let response = try await LeptosCore(
+                                clientKey: clientKey,
+                                provider: .openRouter
+                            ).listUserModels()
+                            await MainActor.run {
+                                modelList = response
+                                    .filter { !$0.id.isEmpty }
+                                    .map { model in
+                                        ModelOption(
+                                            id: model.id,
+                                            reasoningEfforts: model.supportedReasoningList,
+                                            defaultEffort: model.defaultEffort
+                                        )
+                                    }
+                                if model == nil && modelList.count > 0 {
+                                    model = modelList[0].id
+                                }
+                            }
+                        } catch {
+                            print("Failed to initiate the client.")
                         }
                     }
-                    .onChange(of: model){_,_ in persistPrefs()}
-                    VStack {
-                        HStack {
-                            Text("Thinking effort")
-                            Spacer()
-                            Text(effort.label.capitalized)
-                                .foregroundStyle(.secondary)
-                        }
-                        Slider(value: Binding(
-                            get: { effort.rawValue },
-                            set: { newValue, transacting in
-                                effort = Effort.allCases.min(
-                                    by: { abs($0.rawValue - newValue) < abs($1.rawValue - newValue) }
-                                ) ?? .medium
-                                if !transacting.isContinuous { persistPrefs() }
+                    .onChange(of: provider){_,_ in persistPrefs()}
+                    if !modelList.isEmpty {
+                        Picker("Model", selection: $model) {
+                            ForEach(modelList, id: \.self) {model in
+                                Text(model.id)
+                                    .lineLimit(1)
+                                    .truncationMode(.tail)
+                                    .tag(model.id)
                             }
-                        )) {
-                            Text("Effort")
-                        } currentValueLabel: {
-                            Text(effort.label)
-                        } ticks: {
-                            SliderTickContentForEach(
-                                Effort.allCases.map(\.rawValue),
-                                id: \.self
-                            ) { value in
-                                SliderTick(value) {
+                        }
+                        .onChange(of: model){_,_ in
+                            Task {
+                                persistPrefs()
+                            }
+                        }
+                        if let m = selectedModelOption, !m.reasoningEfforts.isEmpty {
+                            VStack {
+                                HStack {
+                                    Text("Thinking effort")
+                                    Spacer()
+                                    Text(effort.label.capitalized)
+                                        .foregroundStyle(.secondary)
+                                }
+                                Slider(value: Binding(
+                                    get: { effort.rawValue },
+                                    set: { newValue, transacting in
+                                        effort = Effort.allCases.min(
+                                            by: { abs($0.rawValue - newValue) < abs($1.rawValue - newValue) }
+                                        ) ?? .medium
+                                        if !transacting.isContinuous { persistPrefs() }
+                                    }
+                                )) {
+                                    Text("Effort")
+                                } currentValueLabel: {
+                                    Text(effort.label)
+                                } ticks: {
+                                    SliderTickContentForEach(
+                                        Effort.allCases.map(\.rawValue),
+                                        id: \.self
+                                    ) { value in
+                                        SliderTick(value) {
+                                        }
+                                    }
                                 }
                             }
                         }
+                        
                     }
                     Toggle(isOn: $isOnlineMode){
-                        Text("Use Leptos online model")
+                        HStack {
+                            Text("Use Leptos online model")
+                            if healthCheckRunning {
+                                ProgressView()
+                                    .progressViewStyle(.circular)
+                                    .controlSize(.small)
+                            }
+                        }
                     }
-                    .onChange(of: isOnlineMode){_,_ in persistPrefs()}
+                    .onChange(of: isOnlineMode){_,_ in
+                        Task {
+                            print(isOnlineMode)
+                            healthCheckRunning = true
+                            await chatViewModel.checkHealth()
+                            persistPrefs()
+                            healthCheckRunning = false
+                        }
+                    }
                 }
             }
-            .onAppear{
-                UserPrefsRead().observeAll{list in
-                    if(list.count>0){
-                        provider = list[0].modelProvider
-                        model = list[0].model
-                        effortSelected = list[0].effortLevel
-                        isOnlineMode = list[0].useOnlineLeptos
-                    }
-                }
-            }
+//            .onAppear{
+//                UserPrefsRead().observeAll{list in
+//                    if(list.count>0){
+//                        provider = list[0].modelProvider
+//                        model = list[0].model
+//                        effortSelected = list[0].effortLevel
+//                        isOnlineMode = list[0].useOnlineLeptos
+//                    }
+//                }
+//            }
         }
         .presentationDetents([.medium, .large])
     }

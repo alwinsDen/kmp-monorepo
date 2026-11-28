@@ -1,25 +1,25 @@
 package com.alwinsden.leptoscore
 
+import com.alwinsden.leptoscore.adapters.AdapterModelsListResponse
 import com.alwinsden.leptoscore.adapters.OpenRouterAdapter
-import com.alwinsden.leptoscore.openrouter.Api
-import com.alwinsden.leptoscore.openrouter.Auth
-import com.alwinsden.leptoscore.openrouter.api.ModelsApi
-import com.alwinsden.leptoscore.openrouter.models.ModelsListResponse
-import com.kroegerama.openapi.kmp.gen.companion.AuthItem
-import io.ktor.client.engine.HttpClientEngine
 
-internal expect fun platformHttpClient(): HttpClientEngine
+/** Selects which LLM backend this client talks to. */
+enum class LlmProvider { OPEN_ROUTER, OPENAI, ANTHROPIC }
 
-enum class LlmProvider {OPEN_ROUTER, OPENAI, ANTHROPIC}
-interface LlmAdapter {
-    suspend fun listUserModels(): ModelsListResponse
+/**
+ * The contract every provider adapter implements. `internal` keeps it out of
+ * the Xcode-facing framework while staying visible across the module.
+ */
+internal interface LlmAdapter {
+    suspend fun listUserModels(): List<AdapterModelsListResponse>
 }
 
-class LeptosCore(private val clientKey: String, private val provider: LlmProvider){
-    private val adapter: LlmAdapter = when(provider){
+class LeptosCore(private val clientKey: String, private val provider: LlmProvider) {
+    private val adapter: LlmAdapter = when (provider) {
         LlmProvider.OPEN_ROUTER -> OpenRouterAdapter(clientKey)
-        LlmProvider.OPENAI -> TODO()
-        LlmProvider.ANTHROPIC -> TODO()
+        LlmProvider.OPENAI -> TODO("OpenAI adapter not implemented yet")
+        LlmProvider.ANTHROPIC -> TODO("Anthropic adapter not implemented yet")
     }
-    suspend fun listUserModels(): ModelsListResponse = adapter.listUserModels()
+
+    suspend fun listUserModels(): List<AdapterModelsListResponse> = adapter.listUserModels()
 }
