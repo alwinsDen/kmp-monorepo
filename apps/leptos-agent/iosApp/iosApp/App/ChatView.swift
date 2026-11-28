@@ -16,6 +16,7 @@ struct ContentView: View {
     @State private var showContent = false
     @FocusState private var isChatInputInFocus: Bool
     @State private var selectedUsageModel: SelectedModelTypes?
+    @State private var savedModel: String = "Unselected"
     
     private func scrollToBottom(_ proxy: ScrollViewProxy) {
         if let last = chatViewModel.chatArray.last {
@@ -147,10 +148,19 @@ struct ContentView: View {
                             provider: "openrouter"
                         )
                     } label: {
-                        Text("Openrouter/GLM-4.5")
+                        Text(savedModel)
                             .font(.subheadline)
                             .foregroundStyle(Color.primary.opacity(0.8))
                             .padding(6)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                    }
+                    .onAppear {
+                        UserPrefsRead().observeAll { list in
+                            if list.count > 0 {
+                                savedModel = list[0].model ?? "Unselected"
+                            }
+                        }
                     }
                     .sheet(
                         item: $selectedUsageModel,

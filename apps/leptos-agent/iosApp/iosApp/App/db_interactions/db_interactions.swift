@@ -3,7 +3,7 @@ import Shared
 func saveModelPrefs(
     userId: String,
     modelProvider: String,
-    model: String,
+    model: String?,
     effort: String,
     useOnlineLeptos: Bool
 ){
@@ -12,7 +12,7 @@ func saveModelPrefs(
     let prefs = ModelPreferencesEntity(
         userId: userId,
         modelProvider: modelProvider,
-        model: model,
+        model: model ?? nil,
         effortLevel: effort,
         useOnlineLeptos: useOnlineLeptos
     )

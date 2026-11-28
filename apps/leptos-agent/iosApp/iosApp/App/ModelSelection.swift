@@ -67,7 +67,7 @@ struct ModelSelection : View {
         saveModelPrefs(
             userId: "Self.localUserId",
             modelProvider: provider,
-            model: model ?? "",
+            model: model ?? nil,
             effort: effortSelected,
             useOnlineLeptos: isOnlineMode
         )
@@ -202,16 +202,16 @@ struct ModelSelection : View {
                     }
                 }
             }
-//            .onAppear{
-//                UserPrefsRead().observeAll{list in
-//                    if(list.count>0){
-//                        provider = list[0].modelProvider
-//                        model = list[0].model
-//                        effortSelected = list[0].effortLevel
-//                        isOnlineMode = list[0].useOnlineLeptos
-//                    }
-//                }
-//            }
+            .onAppear{
+                UserPrefsRead().observeAll{list in
+                    if(list.count>0){
+                        provider = list[0].modelProvider
+                        model = list[0].model
+                        effortSelected = list[0].effortLevel
+                        isOnlineMode = list[0].useOnlineLeptos
+                    }
+                }
+            }
         }
         .presentationDetents([.medium, .large])
     }

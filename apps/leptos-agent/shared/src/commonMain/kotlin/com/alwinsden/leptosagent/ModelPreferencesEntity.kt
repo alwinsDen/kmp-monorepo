@@ -12,7 +12,7 @@ data class ModelPreferencesEntity(
     @PrimaryKey
     val userId: String,
     val modelProvider: String,
-    val model: String,
+    val model: String?,
     val effortLevel: String,
     val useOnlineLeptos: Boolean
 )
